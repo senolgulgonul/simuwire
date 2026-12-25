@@ -172,6 +172,17 @@ pid('PID: I only, ideal form',{Controller:'I',Form:'Ideal',P:'2',I:'0.5'},t=>t);
  t('Import: Integrator with reset',imp('Integrator',{ExternalReset:'rising',Ports:'[2, 1]'}),r=>r.unknown.length===1);
  t('Import: Integrator with reset (PortCounts)',imp('Integrator',{ExternalReset:'rising'},'<PortCounts in="2" out="1"/>'),r=>r.unknown.length===1&&r.model.blocks[0].ports[0]===2);
  t('Import: Random Number',imp('RandomNumber',{Variance:'0.2',SampleTime:'0.05'}),r=>r.model.blocks[0].type==='RandomNumber'&&r.model.blocks[0].p.Variance==='0.2');
+ t('Import: PID integrator limit divided by I',imp('Reference',{...pidRef,I:'4',LimitIntegrator:'on',UpperIntegratorSaturationLimit:'2',LowerIntegratorSaturationLimit:'-inf'}),r=>evalParam(r.model.blocks[0].p.IntegratorUpperLimit,{})===0.5&&r.model.blocks[0].p.IntegratorLowerLimit==='-inf');
+ t('Import: ZOH without a sample time means 1',imp('ZeroOrderHold',{}),r=>r.model.blocks[0].p.SampleTime==='1');
+ {const m=emptyModel();m.blocks=[['sign(u)*pow(abs(u),2)','A'],['mod(u,2)+t','B']].map(([Expr,name],i)=>({id:'f'+i,type:'Fcn',name,x:0,y:i*60,w:60,h:34,p:{Expr}}));
+  const S=slxSystem(m,{});out.push(['Export: Fcn expressions',S.xml.includes('sgn(u)*power(abs(u),2)')&&S.notes.length===1&&/mod, t/.test(S.notes[0][1])?'PASS':'FAIL',JSON.stringify(S.notes)]);}
+ // Export: the workspace read back, and every built-in example rebuilt from its own system XML
+ {const v={C:0.001,R:1000,den:[1,2,1]},w=parseMx(writeMx(v).buffer);out.push(['Export: model workspace',JSON.stringify(v)===JSON.stringify(w)?'PASS':'FAIL',JSON.stringify(w)]);}
+ {const keep=model;let bad=[];for(const e of EXAMPLES){try{model=JSON.parse(JSON.stringify(e.m));
+   const inst='<InstanceData>'+['Controller','Form','P','I','D','N','LimitIntegrator','UpperIntegratorSaturationLimit','LowerIntegratorSaturationLimit'].map(k=>`<P Name="${k}"></P>`).join('')+'</InstanceData>';
+   const S=slxSystem(model,{pid:inst,pi:inst}),r=buildFromSystem(parseXml(S.xml).documentElement,S.ws,null,'x.slx').model;r.settings={...model.settings,ws:r.settings.ws};
+   const a=Object.values(simulate(model).scopes),b=Object.values(simulate(r).scopes);if(!a.every((s,i)=>s.ys.every((y,k)=>y.every((v,j)=>Math.abs(v-b[i].ys[k][j])<1e-9))))bad.push(e.t);}catch(x){bad.push(e.t+': '+x.message);}}
+  model=keep;out.push(['Export: examples give the same result after a round trip',bad.length?'FAIL':'PASS',bad.join('; ')||EXAMPLES.length+' models']);}
  t('Import: plain PID',imp('Reference',{...pidRef,Ports:'[1, 1]'}),r=>r.model.blocks[0].type==='PID'&&!r.notes.length);
  t('Import: discrete PID',imp('Reference',{...pidRef,TimeDomain:'Discrete-time',SampleTime:'0.1'}),r=>/discrete-time/.test(r.notes[0]));
  t('Import: 2DOF PID',imp('Reference',{SourceBlock:'slpidlib/PID Controller (2DOF)',SourceType:'PID 2dof'}),r=>r.unknown.length===1&&r.model.blocks[0].ports[0]===2);}
