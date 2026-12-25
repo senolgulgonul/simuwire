@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Simuwire v1.10 – block diagram simulator</title>
+<title>Simuwire v1.10.1 – block diagram simulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -208,9 +208,9 @@ body.resizing{cursor:col-resize;user-select:none}
 <body>
 <div id="app">
   <header class="toolbar">
-    <div class="brand" aria-label="Simuwire v1.10">
+    <div class="brand" aria-label="Simuwire v1.10.1">
       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="5" width="7" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 10h4" stroke="currentColor" stroke-width="1.5"/><path d="M12 7.5l2.5 2.5-2.5 2.5z" fill="currentColor"/><rect x="14.5" y="5" width="4" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-      <span>Simuwire</span><small class="ver">v1.10</small>
+      <span>Simuwire</span><small class="ver">v1.10.1</small>
     </div>
     <button class="tb only-narrow" id="btnLib" title="Block library"><svg viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/></svg></button>
     <button class="tb" id="btnNew" title="New model"><svg viewBox="0 0 16 16"><path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span class="lbl">New</span></button>
@@ -1281,7 +1281,7 @@ function openHelp(){
   dialog('Help and about',`<table class="keys">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>
     <p class="hint" style="margin-top:12px">Your model is saved automatically in this browser. .slx files are read only; subsystems and unsupported blocks appear with a dashed outline.</p>
     <fieldset class="desc" style="margin:14px 0 0"><legend>About</legend>
-      <p><b style="color:var(--text)">Simuwire v1.10</b>, block diagram simulation in your browser.<br>Created by Şenol Gülgönül. Open source under the MIT License.${REPO_URL?`<br><a href="${esc(REPO_URL)}" target="_blank" rel="noopener">Source code and examples on GitHub</a>`:''}</p>
+      <p><b style="color:var(--text)">Simuwire v1.10.1</b>, block diagram simulation in your browser.<br>Created by Şenol Gülgönül. Open source under the MIT License.${REPO_URL?`<br><a href="${esc(REPO_URL)}" target="_blank" rel="noopener">Source code and examples on GitHub</a>`:''}</p>
       <p style="margin-top:6px;font-size:12px">Not affiliated with The MathWorks, Inc. MATLAB and Simulink are registered trademarks of The MathWorks, Inc.</p>
     </fieldset>`,{cancel:false});
 }
@@ -1747,17 +1747,18 @@ function slxSystem(m,inst){
   for(const ls of by.values()){
     const s=ls[0].src,sb=m.blocks.find(b=>b.id===s.b),a=portPos(sb,'out',s.port);
     const rel=(from,pts)=>{let[x,y]=from;const o=[];for(const p of pts){const X=Math.round(p[0]),Y=Math.round(p[1]);if(X!==x||Y!==y)o.push(`${X-x}, ${Y-y}`);x=X;y=Y;}return o.length?P('Points',`[${o.join('; ')}]`):'';};
-    // corners between the ports, with the last one moved to the height where Simulink draws the input port:
-    // input ports are centred on the block, spaced by height/inputs rounded to a multiple of 5
-    const mid=l=>{const M=(linePoints(l)||[]).slice(1,-1).map(q=>[...q]),d=m.blocks.find(b=>b.id===l.dst.b),n=nInOf(d);
-      if(n>1&&!(d.type==='Sum'&&String(d.p.Inputs).includes('|'))){
-        const y=Math.round(d.y)+Math.round(d.h)/2+(l.dst.port-(n-1)/2)*Math.max(5,5*Math.ceil(d.h/n/5-.5));
-        if(M.length)M[M.length-1][1]=y;else if(Math.abs(y-a.y)>=1){const x=(a.x+portPos(d,'in',l.dst.port).x)/2;M.push([x,a.y],[x,y]);}}
+    // Simulink snaps every port to a grid of 5: input ports are centred on the block, spaced by height/inputs rounded
+    // to a multiple of 5. The corners next to the ports are moved to those positions so that the lines stay straight.
+    const g5=v=>5*Math.round(v/5),from=[g5(a.x+a.dir*5),g5(a.y)];
+    const mid=l=>{const M=(linePoints(l)||[]).slice(1,-1).map(q=>[...q]),d=m.blocks.find(b=>b.id===l.dst.b),n=nInOf(d),e=portPos(d,'in',l.dst.port);
+      if(M.length)M[0][1]=from[1];
+      if(e.v){if(M.length)M[M.length-1][0]=g5(e.x);return M;}
+      const y=d.type==='Sum'&&String(d.p.Inputs).includes('|')?g5(e.y):g5(d.y+d.h/2+(l.dst.port-(n-1)/2)*Math.max(5,5*Math.ceil(d.h/n/5-.5)));
+      if(M.length>1)M[M.length-1][1]=y;else if(y!==from[1]){const x=g5((a.x+e.x)/2);return[[x,from[1]],[x,y]];}
       return M;},dst=l=>P('Dst',`${sid.get(l.dst.b)}#in:${l.dst.port+1}`);
-    const from=[Math.round(a.x+a.dir*5),Math.round(a.y)];
     const head=`<Line>${P('ZOrder',++z)}${P('Src',`${sid.get(s.b)}#out:${s.port+1}`)}`;
     if(ls.length===1)ln.push(head+rel(from,mid(ls[0]))+dst(ls[0])+'</Line>');
-    else{const node=[Math.round(a.x+a.dir*10),Math.round(a.y)];
+    else{const node=[from[0]+a.dir*5,from[1]];
       ln.push(head+rel(from,[node])+ls.map(l=>`<Branch>${P('ZOrder',++z)}${rel(node,mid(l))}${dst(l)}</Branch>`).join('')+'</Line>');}
   }
   const xml=`<?xml version="1.0" encoding="utf-8"?>\n<System>${P('Location','[100, 100, 1300, 800]')}${P('Open','on')}${P('ZoomFactor','100')}${P('SIDHighWatermark',m.blocks.length)}${bl.join('\n')}${ln.join('\n')}</System>`;

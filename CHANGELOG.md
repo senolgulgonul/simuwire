@@ -2,6 +2,10 @@
 
 Versions follow MAJOR.MINOR.PATCH: a new feature raises MINOR (1.1 → 1.2), a bug fix raises PATCH (1.1 → 1.1.1).
 
+## v1.10.1 (2026-12-25)
+
+- Lines in saved Simulink files are aligned to Simulink's port grid, so they are drawn straight.
+
 ## v1.10 (2026-12-25)
 
 - Models can be saved as Simulink files: Save → **Simulink model (.slx)**, for R2022b or later. Blocks, positions, lines, variables, stop time and solver settings are written. Anything that Simulink handles differently is listed after saving, for example Fcn expressions with functions that Simulink's Fcn block does not have. Variables are written with their values, without formulas and comments.
