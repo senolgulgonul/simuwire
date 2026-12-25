@@ -136,6 +136,37 @@ for(const [cr,lab,f] of [['u2 >= Threshold','u2 ≥ threshold',t=>t>=2?1:-1],['u
 {const m=mk(2);const g=add(m,'Gain');const s=add(m,'Scope');wire(m,g,s);const r=simulate(m);out.push(['Unconnected input warning',r.warns.length===1?'PASS':'FAIL',r.warns.map(w=>w.msg).join('; ')]);}
 {const m=mk(2);const c=add(m,'Constant',{Value:'Kx'});const s=add(m,'Scope');wire(m,c,s);try{simulate(m);out.push(['Undefined variable error','FAIL','no error']);}catch(e){out.push(['Undefined variable error',/undefined variable/.test(e.message)?'PASS':'FAIL',e.message]);}}
 {const m=mk(2);const c=add(m,'Step',{Time:'0'});const f=add(m,'TransferFcn',{Numerator:'[1 0 0]',Denominator:'[1 1]'});const s=add(m,'Scope');wire(m,c,f);wire(m,f,s);try{simulate(m);out.push(['Improper TF rejected','FAIL','no error']);}catch(e){out.push(['Improper TF rejected','PASS',e.message.slice(0,70)]);}}
+// 20 Automatic step size, sample times and pulses
+function maxErr(name,m,sc,f,tol){try{const d=simulate(m).scopes[sc.id];let e=0;d.t.forEach((t,i)=>{e=Math.max(e,Math.abs(d.ys[0][i]-f(t)));});
+  out.push([name,e<=tol?'PASS':'FAIL',`max error ${e.toExponential(2)}, ${d.t.length-1} steps`]);}catch(e){out.push([name,'FAIL','error: '+e.message]);}}
+// Lightly damped second-order system: the automatic step must follow ωn, not only 2ζωn
+for(const w of [100,300,1000]){const z=0.01,wd=w*Math.sqrt(1-z*z),m=mk(10);const c=add(m,'Step',{Time:'0'}),f=add(m,'TransferFcn',{Numerator:`[${w*w}]`,Denominator:`[1 ${2*z*w} ${w*w}]`}),s=add(m,'Scope');wire(m,c,f);wire(m,f,s);
+ maxErr(`Auto step: resonance at ${w} rad/s`,m,s,t=>1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t)),1e-2);}
+// The same when the fast mode exists only in the closed loop: x'' = −300²·x, x(0) = 1, built from two integrators.
+// With 0.2 rad per step, Runge–Kutta lags by 0.2⁴/120 of the phase: 0.04 rad after 3000 rad, hence the tolerance
+{const m=mk(10);const g=add(m,'Gain',{Gain:'-300^2'}),v=add(m,'Integrator'),x=add(m,'Integrator',{InitialCondition:'1'}),s=add(m,'Scope');wire(m,g,v);wire(m,v,x);wire(m,x,g);wire(m,x,s);
+ maxErr('Auto step: oscillator built from integrators',m,s,t=>Math.cos(300*t),4.5e-2);}
+// 100 Hz PWM, 30 % duty: its integral after 10 s is 3
+{const m=mk(10);const c=add(m,'Pulse',{Period:'0.01',PulseWidth:'30'}),i=add(m,'Integrator'),s=add(m,'Scope');wire(m,c,i);wire(m,i,s);check('Auto step: 100 Hz PWM average',m,s,[[5,1.5],[10,3]],1e-3);}
+{const m=mk(5,'','0.01');const c=add(m,'Pulse',{Period:'0.1',PulseWidth:'20'}),s=add(m,'Scope');wire(m,c,s);maxErr('Pulse edges fall on the right step',m,s,t=>Math.round(t*100)%10<2?1:0,0);}
+// Two sample times: both must be hit, although neither is a multiple of the other
+{const m=mk(1000);const c=add(m,'Clock'),a=add(m,'ZOH',{SampleTime:'0.2'}),b=add(m,'ZOH',{SampleTime:'0.3'}),s=add(m,'Scope',{NumInputPorts:'2'});wire(m,c,a);wire(m,c,b);wire(m,a,s,0);wire(m,b,s,1);
+ check('Auto step: sample times 0.2 and 0.3',m,s,[[0.3,0.2,0],[0.3,0.3,1],[0.5,0.4,0],[0.5,0.3,1],[900.1,900,0],[900.1,900,1]],1e-6);}
+// Ts = 0.05 with step 0.02: every period is sampled, at the next step, and a warning is given
+{const m=mk(1,'','0.02');const c=add(m,'Clock'),z=add(m,'ZOH',{SampleTime:'0.05'}),s=add(m,'Scope');wire(m,c,z);wire(m,z,s);const r=simulate(m),v=[...new Set(r.scopes[s.id].ys[0].map(x=>+x.toFixed(3)))].slice(0,5).join(' ');
+ out.push(['Sample time not a multiple of the step',v==='0 0.06 0.1 0.16 0.2'&&r.warns.length===1?'PASS':'FAIL',`samples at ${v}; ${r.warns.map(w=>w.msg).join('; ')}`]);}
+pid('PID: I only, ideal form',{Controller:'I',Form:'Ideal',P:'2',I:'0.5'},t=>t);
+// 21 Simulink import: settings without an equivalent are reported, extra inputs make a block unsupported
+{const imp=(bt,ps,extra)=>buildFromSystem(parseXml(`<System><Block BlockType="${bt}" Name="X" SID="1">${extra||''}${Object.entries(ps).map(([k,v])=>`<P Name="${k}">${v}</P>`).join('')}</Block></System>`).documentElement,{},null,'x.slx');
+ const t=(name,r,ok)=>out.push([name,ok(r)?'PASS':'FAIL',r.unknown.length?'unsupported: '+r.model.blocks[0].p.BlockType:r.notes.map(n=>n[1]).join('; ')||'no notes']);
+ const pidRef={SourceBlock:'slpidlib/PID Controller',SourceType:'PID 1dof'};
+ t('Import: plain Integrator',imp('Integrator',{Ports:'[1, 1]'}),r=>!r.unknown.length&&!r.notes.length);
+ t('Import: limited Integrator',imp('Integrator',{LimitOutput:'on',UpperSaturationLimit:'5',LowerSaturationLimit:'0'}),r=>/0 to 5/.test(r.notes[0]));
+ t('Import: Integrator with reset',imp('Integrator',{ExternalReset:'rising',Ports:'[2, 1]'}),r=>r.unknown.length===1);
+ t('Import: Integrator with reset (PortCounts)',imp('Integrator',{ExternalReset:'rising'},'<PortCounts in="2" out="1"/>'),r=>r.unknown.length===1&&r.model.blocks[0].ports[0]===2);
+ t('Import: plain PID',imp('Reference',{...pidRef,Ports:'[1, 1]'}),r=>r.model.blocks[0].type==='PID'&&!r.notes.length);
+ t('Import: discrete PID',imp('Reference',{...pidRef,TimeDomain:'Discrete-time',SampleTime:'0.1'}),r=>/discrete-time/.test(r.notes[0]));
+ t('Import: 2DOF PID',imp('Reference',{SourceBlock:'slpidlib/PID Controller (2DOF)',SourceType:'PID 2dof'}),r=>r.unknown.length===1&&r.model.blocks[0].ports[0]===2);}
 console.table(out.map(([test,result,details])=>({test,result,details})));
 const passed=out.filter(r=>r[1]==='PASS').length;
 console.log(`${passed} of ${out.length} tests passed`);

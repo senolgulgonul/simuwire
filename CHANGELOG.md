@@ -2,6 +2,23 @@
 
 Versions follow MAJOR.MINOR.PATCH: a new feature raises MINOR (1.1 → 1.2), a bug fix raises PATCH (1.1 → 1.1.1).
 
+## v1.8.1 (2026-12-25)
+
+Corrections to results that could be wrong without a warning:
+
+- Automatic step size now follows the fastest mode of the whole model, closed loops included. Before, lightly damped systems with a high natural frequency could be inaccurate or appear unstable.
+- Automatic step size now also follows the Pulse Generator, so fast PWM signals are simulated correctly, and pulse edges no longer shift by one step because of rounding.
+- Zero-Order Hold and Unit Delay no longer skip samples when the sample time is not a multiple of the step size: they sample at the next step and a warning is shown. With several sample times, the automatic step is chosen to fit all of them.
+- PID Controller: the I type in ideal form no longer adds the proportional term.
+- Opening Simulink files: settings without an equivalent (limited Integrator, discrete-time PID, PID anti-windup mode and others) are listed after opening. Blocks with extra inputs, such as an Integrator with external reset or a 2DOF PID, are marked as unsupported instead of being simplified silently. Port counts are also read from the `PortCounts` element.
+
+Also:
+
+- Ctrl+Enter runs the simulation, because browsers may reserve Ctrl+T for a new tab. Ctrl+T still works where the browser allows it.
+- The name of a Sum block is no longer crossed by a feedback line.
+- JSZip is now included in `index.html`, so `.slx` files open offline too.
+- 16 new tests (74 in total).
+
 ## v1.8 (2026-10-27)
 
 - PID anti-windup simplified to match typical microcontroller code. The PID now has **Limit integrator (clamping)**, which keeps the integral of the error ∫e dt within its limits, before the integral gain, like `integral = constrain(integral, imin, imax)`, so the numbers in the code can be entered unchanged. It works on its own and does not need an output limit.

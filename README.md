@@ -16,7 +16,7 @@ Click **Examples** to load one of the built-in models. The same models are also 
 ## Features
 
 - Simulink-style editor: block library, drag-and-drop, orthogonal wiring, branches, draggable wire segments, block flipping, undo
-- Fixed-step solvers: `ode4` (Runge–Kutta, default) and `ode1` (Euler), with automatic step selection
+- Fixed-step solvers: `ode4` (Runge–Kutta, default) and `ode1` (Euler), with automatic step selection based on the fastest mode of the model
 - MATLAB-style parameters: numbers, vectors like `[T 1]`, expressions like `2*K`, and model variables defined once in Settings
 - Scope windows with multiple inputs, hover readout, zoom (mouse wheel), pan (drag) and double-click to fit, and a black-and-white style that prints well
 - Opens Simulink `.slx` files (both the current and the older layout) and classic `.mdl` files: blocks, positions, connections, model workspace variables and stop time are read automatically
@@ -47,11 +47,11 @@ A PI controller (Kp = 1, Ki = 1) on the plant 1/(s+1) with a 1 s transport delay
 
 ## Tests
 
-`tests/block_tests.js` checks every block against an analytic answer: 58 tests covering all 24 blocks, all PID variants including the integrator limit, both solvers and the error checks (algebraic loops, undefined variables, improper transfer functions). To run it, open Simuwire, open the browser console (F12), paste the file and press Enter.
+`tests/block_tests.js` checks every block against an analytic answer: 74 tests covering all 24 blocks, all PID variants including the integrator limit, both solvers, the automatic step size, Simulink import and the error checks (algebraic loops, undefined variables, improper transfer functions). To run it, open Simuwire, open the browser console (F12), paste the file and press Enter.
 
 ## Importing Simulink models
 
-Use **Open** and pick an `.slx` or `.mdl` file. Both the current `.slx` layout and the older one (a single `blockdiagram.xml`), as well as classic text `.mdl` files, are supported. Supported blocks are converted automatically; unsupported ones (for example subsystems or Stateflow charts) appear with a dashed outline so you can see what needs to be rebuilt. Variables stored in the model workspace are loaded into Settings; variables that lived only in the MATLAB base workspace are set to 1 and listed so you can enter their values.
+Use **Open** and pick an `.slx` or `.mdl` file. Both the current `.slx` layout and the older one (a single `blockdiagram.xml`), as well as classic text `.mdl` files, are supported. Supported blocks are converted automatically; unsupported ones (for example subsystems or Stateflow charts) appear with a dashed outline so you can see what needs to be rebuilt. Settings that have no equivalent in Simuwire are listed when the file opens. Variables stored in the model workspace are loaded into Settings; variables that lived only in the MATLAB base workspace are set to 1 and listed so you can enter their values.
 
 Simulink files are only read, never modified. Variables in `.mdl` files and older `.slx` files are usually stored in the MATLAB base workspace rather than in the model, so they are listed with a value of 1 for you to fill in.
 
@@ -59,7 +59,7 @@ Simulink files are only read, never modified. Variables in `.mdl` files and olde
 
 | Key | Action |
 |---|---|
-| Ctrl+T | Run the simulation |
+| Ctrl+Enter | Run the simulation |
 | Ctrl+S | Save the model to a file |
 | Ctrl+Z | Undo |
 | Ctrl+I | Flip the selected block |
@@ -92,20 +92,20 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works
 
-Everything runs in the browser. The `.slx` reader unzips the file and parses its XML; a small expression evaluator handles MATLAB-style parameters; the engine orders blocks by signal flow and integrates continuous states with a fixed-step Runge–Kutta method. The only external dependency is [JSZip](https://stuk.github.io/jszip/), loaded from a CDN, for reading `.slx` files.
+Everything runs in the browser. The `.slx` reader unzips the file and parses its XML; a small expression evaluator handles MATLAB-style parameters; the engine orders blocks by signal flow and integrates continuous states with a fixed-step Runge–Kutta method. The only library used is [JSZip](https://stuk.github.io/jszip/) (MIT), included in `index.html`, for reading `.slx` files.
 
 ## Citing Simuwire
 
 Simuwire is free to use under the MIT License. If you use it in a course, a thesis or a paper, a citation is appreciated:
 
-> Gülgönül, Ş. (2026). *Simuwire: a browser-based block diagram simulator* (Version 1.8) [Computer software]. https://github.com/senolgulgonul/simuwire
+> Gülgönül, Ş. (2026). *Simuwire: a browser-based block diagram simulator* (Version 1.8.1) [Computer software]. https://github.com/senolgulgonul/simuwire
 
 ```bibtex
 @software{gulgonul_simuwire_2026,
   author  = {G{\"u}lg{\"o}n{\"u}l, {\c{S}}enol},
   title   = {Simuwire: a browser-based block diagram simulator},
   year    = {2026},
-  version = {1.8},
+  version = {1.8.1},
   url     = {https://github.com/senolgulgonul/simuwire}
 }
 ```
