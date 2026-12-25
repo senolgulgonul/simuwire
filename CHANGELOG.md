@@ -2,6 +2,11 @@
 
 Versions follow MAJOR.MINOR.PATCH: a new feature raises MINOR (1.1 → 1.2), a bug fix raises PATCH (1.1 → 1.1.1).
 
+## v1.8.2 (2026-12-25)
+
+- Scope windows can be resized from any edge or corner, not only the bottom right.
+- The readout line at the bottom of a scope window is no longer cut off after resizing.
+
 ## v1.8.1 (2026-12-25)
 
 Corrections to results that could be wrong without a warning:
