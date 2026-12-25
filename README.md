@@ -11,7 +11,7 @@ It can also open Simulink `.slx` and `.mdl` files directly, so models you built 
 - **Online:** [senolgulgonul.github.io/simuwire](https://senolgulgonul.github.io/simuwire/)
 - **Offline:** download `index.html` and open it in any modern browser (Chrome, Edge, Firefox, Safari).
 
-Click **Examples** to load one of the built-in models. The same models are also in [`examples/`](examples/): basic system responses, a mass-spring-damper, the Van der Pol oscillator, sampling, a continuous and a sampled PI controller side by side, on-off temperature control with a Relay, and PID control of a first-order-plus-dead-time (FOPDT) process with Ziegler–Nichols and SIMC tuning. Press **Run**.
+Click **Examples** to load one of the built-in models. The same models are also in [`examples/`](examples/): basic system responses, a mass-spring-damper, the Van der Pol oscillator, sampling, a continuous and a sampled PI controller side by side, on-off control with a Relay, with dead time and with sensor noise, and PID control of a first-order-plus-dead-time (FOPDT) process with Ziegler–Nichols and SIMC tuning. Press **Run**.
 
 ## Features
 
@@ -34,7 +34,7 @@ Click **Examples** to load one of the built-in models. The same models are also 
 | Math Operations | Sum, Gain, Product, Abs |
 | Signal Routing | Switch |
 | Sinks | Scope, Display |
-| Sources | Constant, Step, Sine Wave, Ramp, Pulse Generator, Clock |
+| Sources | Constant, Step, Sine Wave, Ramp, Pulse Generator, Random Number, Clock |
 | User-Defined Functions | Fcn (e.g. `2*u^2 + sin(t)`) |
 
 The PID Controller supports P, PI, PD, PID and I types, parallel and ideal forms, and a first-order derivative filter (coefficient N). Its anti-windup is Limit integrator (clamping), which keeps the integral of the error, ∫e dt, within its limits, like `integral = constrain(integral, imin, imax)` in microcontroller code. The actuator limit is a separate Saturation block after the controller, like `output = constrain(output, umin, umax)`. To model a digital controller, put a Zero-Order Hold on the measurement (ADC) and one on the controller output (DAC); see the sampled PI example.
@@ -47,7 +47,7 @@ A PI controller (Kp = 1, Ki = 1) on the plant 1/(s+1) with a 1 s transport delay
 
 ## Tests
 
-`tests/block_tests.js` checks every block against an analytic answer: 74 tests covering all 24 blocks, all PID variants including the integrator limit, both solvers, the automatic step size, Simulink import and the error checks (algebraic loops, undefined variables, improper transfer functions). To run it, open Simuwire, open the browser console (F12), paste the file and press Enter.
+`tests/block_tests.js` checks every block against an analytic answer: 78 tests covering all 25 blocks, all PID variants including the integrator limit, both solvers, the automatic step size, Simulink import and the error checks (algebraic loops, undefined variables, improper transfer functions). To run it, open Simuwire, open the browser console (F12), paste the file and press Enter.
 
 ## Importing Simulink models
 
@@ -83,9 +83,8 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
-- Subsystems
 - Mux/Demux and vector signals
-- Scope export to PNG and CSV
+- Scope export to CSV
 - Derivative on measurement (setpoint weighting) for the PID block
 - Variable-step solver
 - Arduino I/O blocks and code generation, and a Code block for writing controllers as C-like code
@@ -98,14 +97,14 @@ Everything runs in the browser. The `.slx` reader unzips the file and parses its
 
 Simuwire is free to use under the MIT License. If you use it in a course, a thesis or a paper, a citation is appreciated:
 
-> Gülgönül, Ş. (2026). *Simuwire: a browser-based block diagram simulator* (Version 1.8.2) [Computer software]. https://github.com/senolgulgonul/simuwire
+> Gülgönül, Ş. (2026). *Simuwire: a browser-based block diagram simulator* (Version 1.9) [Computer software]. https://github.com/senolgulgonul/simuwire
 
 ```bibtex
 @software{gulgonul_simuwire_2026,
   author  = {G{\"u}lg{\"o}n{\"u}l, {\c{S}}enol},
   title   = {Simuwire: a browser-based block diagram simulator},
   year    = {2026},
-  version = {1.8.2},
+  version = {1.9},
   url     = {https://github.com/senolgulgonul/simuwire}
 }
 ```

@@ -2,6 +2,12 @@
 
 Versions follow MAJOR.MINOR.PATCH: a new feature raises MINOR (1.1 → 1.2), a bug fix raises PATCH (1.1 → 1.1.1).
 
+## v1.9 (2026-12-25)
+
+- New block: **Random Number** (Sources), normally distributed noise with mean, variance, seed and sample time. The same seed always gives the same sequence. It is also read from Simulink files; the numbers themselves differ from Simulink's.
+- New example: On-off control with sensor noise (Examples → On-off control), an RC circuit kept at 3 V while the sensor reads up to ±0.5 V wrong.
+- 4 new tests (78 in total).
+
 ## v1.8.2 (2026-12-25)
 
 - Scope windows can be resized from any edge or corner, not only the bottom right.
