@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Simuwire v1.9 – block diagram simulator</title>
+<title>Simuwire v1.10 – block diagram simulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -208,9 +208,9 @@ body.resizing{cursor:col-resize;user-select:none}
 <body>
 <div id="app">
   <header class="toolbar">
-    <div class="brand" aria-label="Simuwire v1.9">
+    <div class="brand" aria-label="Simuwire v1.10">
       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="5" width="7" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 10h4" stroke="currentColor" stroke-width="1.5"/><path d="M12 7.5l2.5 2.5-2.5 2.5z" fill="currentColor"/><rect x="14.5" y="5" width="4" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-      <span>Simuwire</span><small class="ver">v1.9</small>
+      <span>Simuwire</span><small class="ver">v1.10</small>
     </div>
     <button class="tb only-narrow" id="btnLib" title="Block library"><svg viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/></svg></button>
     <button class="tb" id="btnNew" title="New model"><svg viewBox="0 0 16 16"><path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span class="lbl">New</span></button>
@@ -269,6 +269,7 @@ body.resizing{cursor:col-resize;user-select:none}
 const FUNCS={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,atan2:Math.atan2,
   exp:Math.exp,log:Math.log,log10:Math.log10,sqrt:Math.sqrt,abs:Math.abs,sign:Math.sign,floor:Math.floor,ceil:Math.ceil,
   round:Math.round,min:Math.min,max:Math.max,sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,pow:Math.pow,
+  sgn:Math.sign,power:Math.pow,hypot:Math.hypot,   // names used by Simulink's Fcn block
   mod:(a,b)=>b===0?a:a-Math.floor(a/b)*b,rem:(a,b)=>a%b};
 const CONSTS={pi:Math.PI,Inf:Infinity,inf:Infinity,eps:2.220446049250313e-16};
 
@@ -1123,7 +1124,7 @@ function flipSelection(){if(!sel.size)return;pushUndo();for(const id of sel){con
   for(const l of model.lines)if(sel.has(l.src.b)||sel.has(l.dst.b))delete l.pts;save();render();}
 document.addEventListener('keydown',e=>{
   const tag=(e.target.tagName||'').toLowerCase();
-  if(e.key==='Escape'){if(document.querySelector('.menu')){closeMenu();$('#btnExample').focus();return;}const d=document.querySelector('.dlg-back');if(d){d.remove();return;}sel.clear();selLine=null;render();return;}
+  if(e.key==='Escape'){if(document.querySelector('.menu')){const b=$('.menu').getAttribute('aria-label')==='Save model'?'#btnSave':'#btnExample';closeMenu();$(b).focus();return;}const d=document.querySelector('.dlg-back');if(d){d.remove();return;}sel.clear();selLine=null;render();return;}
   if(tag==='input'||tag==='textarea'||tag==='select'||document.querySelector('.dlg-back'))return;
   const mod=e.ctrlKey||e.metaKey;
   if(mod&&e.key==='Enter'){e.preventDefault();run();}
@@ -1274,13 +1275,13 @@ function openSettings(){
 // Repository link shown in Help → About; leave empty to hide it.
 const REPO_URL='https://github.com/senolgulgonul/simuwire';
 function openHelp(){
-  const rows=[['Add a block','Drag it from the library onto the canvas, or click it.'],['Connect','Hover a block to see its ports, then drag from an output port to another block’s input. To feed one output to several blocks, drag from the output port again, or Ctrl+drag its existing line.'],['Route lines','Drag any line segment up, down, left or right to move it. Double-click a line to return it to automatic routing.'],['Save','Save writes the model to a .json file you can open later with Open. Changes are also kept automatically in this browser.'],
+  const rows=[['Add a block','Drag it from the library onto the canvas, or click it.'],['Connect','Hover a block to see its ports, then drag from an output port to another block’s input. To feed one output to several blocks, drag from the output port again, or Ctrl+drag its existing line.'],['Route lines','Drag any line segment up, down, left or right to move it. Double-click a line to return it to automatic routing.'],['Save','Save writes the model to a .json file you can open later with Open, or to a Simulink .slx file. Changes are also kept automatically in this browser.'],
     ['Resize','Select a block and drag one of its corner handles.'],['Parameters','Double-click a block (or select it and press Enter). For a Scope this opens the plot window.'],['Move and pan','Drag blocks to move them; drag empty space to pan; use the wheel to zoom.'],
     ['Delete','Deletes the selected block or line.'],['Ctrl+I','Flips the selected block horizontally (for feedback paths).'],['Ctrl+Enter','Runs the simulation.'],['Ctrl+Z','Undo.'],['Ctrl+S','Saves the model to a file.'],['Space','Fits the model to the view.'],['Scope','Scroll to zoom (over an axis: that axis only), drag to pan, double-click to see the whole signal. Drag any edge or corner of the window to resize it.'],['Shift+click','Selects several blocks.']];
   dialog('Help and about',`<table class="keys">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>
     <p class="hint" style="margin-top:12px">Your model is saved automatically in this browser. .slx files are read only; subsystems and unsupported blocks appear with a dashed outline.</p>
     <fieldset class="desc" style="margin:14px 0 0"><legend>About</legend>
-      <p><b style="color:var(--text)">Simuwire v1.9</b>, block diagram simulation in your browser.<br>Created by Şenol Gülgönül. Open source under the MIT License.${REPO_URL?`<br><a href="${esc(REPO_URL)}" target="_blank" rel="noopener">Source code and examples on GitHub</a>`:''}</p>
+      <p><b style="color:var(--text)">Simuwire v1.10</b>, block diagram simulation in your browser.<br>Created by Şenol Gülgönül. Open source under the MIT License.${REPO_URL?`<br><a href="${esc(REPO_URL)}" target="_blank" rel="noopener">Source code and examples on GitHub</a>`:''}</p>
       <p style="margin-top:6px;font-size:12px">Not affiliated with The MathWorks, Inc. MATLAB and Simulink are registered trademarks of The MathWorks, Inc.</p>
     </fieldset>`,{cancel:false});
 }
@@ -1495,13 +1496,16 @@ function mapSlxBlock(bt,P){
     case 'DeadZone':return pick('DeadZone',['LowerValue','UpperValue'],{LowerValue:'LowerValue',UpperValue:'UpperValue'});
     case 'Relay':return pick('Relay',['OnSwitchValue','OffSwitchValue','OnOutputValue','OffOutputValue']);
     case 'UnitDelay':return pick('UnitDelay',['InitialCondition','SampleTime'],{InitialCondition:P.InitialCondition!=null?'InitialCondition':'X0'});
-    case 'ZeroOrderHold':return pick('ZOH',['SampleTime']);
+    case 'ZeroOrderHold':{const r=pick('ZOH',['SampleTime']);if(P.SampleTime==null)r.p.SampleTime='1';return r;}   // left out of the file when it is Simulink's default, 1
     case 'Switch':return pick('Switch',['Criteria','Threshold']);
     case 'Fcn':{const r=pick('Fcn',['Expr']);r.p.Expr=r.p.Expr.replace(/u\s*\(\s*1\s*\)/g,'u');return r;}
     case 'Reference':{
       const src=(P.SourceBlock||'')+' '+(P.SourceType||'');
       if(/2 ?dof/i.test(src)){pr2=[2,1];break;}
       if(/PID 1dof|PID Controller/.test(src)){const r=pick('PID',['Controller','Form','P','I','D','N']);
+        // Simulink limits I·∫e dt, Simuwire ∫e dt itself
+        if(on('LimitIntegrator')){const I=r.p.I,tail=`)*(${I})`,L=v=>/^\s*[-+]?inf\s*$/i.test(v)?v.trim().toLowerCase():v.startsWith('(')&&v.endsWith(tail)?v.slice(1,-tail.length):I.trim()==='1'?v:`(${v})/(${I})`;
+          r.p.LimitIntegrator='on';r.p.IntegratorUpperLimit=L(P.UpperIntegratorSaturationLimit||'inf');r.p.IntegratorLowerLimit=L(P.LowerIntegratorSaturationLimit||'-inf');}
         if(P.LimitOutput==='on')r.sat={UpperLimit:P.UpperSaturationLimit||'inf',LowerLimit:P.LowerSaturationLimit||'-inf'};
         const ic=P.InitialConditionForIntegrator;
         return note(r,/^discrete/i.test(P.TimeDomain||'')&&`it is a discrete-time PID${P.SampleTime?` (sample time ${P.SampleTime})`:''} but runs here in continuous time; put a Zero-Order Hold before and after it to sample it`,
@@ -1659,6 +1663,138 @@ async function openFile(file){
 }
 
 /* =====================================================================
+   10b) .slx export
+   ===================================================================== */
+// Skeleton of an empty R2022b model (package parts and default settings), a base64 ZIP
+const SLX_TEMPLATE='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';
+const uuid4=()=>'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>Math.floor(Math.random()*16).toString(16));
+const xmlEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;').replace(/\n/g,'&#xA;');
+// Model workspace as a MATLAB binary struct, one field per variable (the inverse of parseMx)
+function writeMx(vars){
+  const pad=n=>Math.ceil(n/8)*8,names=Object.keys(vars),fl=Math.max(1,...names.map(n=>n.length))+1;
+  const el=(type,bytes)=>{const o=new Uint8Array(8+pad(bytes.length)),d=new DataView(o.buffer);d.setUint32(0,type,true);d.setUint32(4,bytes.length,true);o.set(bytes,8);return o;};
+  const cat=a=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length;}return o;};
+  const bytes=a=>new Uint8Array(a.buffer),head=(cls,cols)=>[el(6,bytes(new Uint32Array([cls,0]))),el(5,bytes(new Int32Array([1,cols])))];
+  const small=new Uint8Array([5,0,4,0,fl,0,0,0]);
+  const nm=new Uint8Array(names.length*fl);names.forEach((n,i)=>{for(let j=0;j<n.length;j++)nm[i*fl+j]=n.charCodeAt(j);});
+  // names of matrices inside a struct are empty; an empty name element is type 1, length 0
+  const empty=new Uint8Array([1,0,0,0,0,0,0,0]);
+  const fields=names.map(n=>{const v=[].concat(vars[n]);return el(14,cat([...head(6,v.length),empty,el(9,bytes(new Float64Array(v)))]));});
+  return cat([new Uint8Array([0,1,0x49,0x4d,0,0,0,0]),el(14,cat([...head(2,1),empty,small,el(1,nm),...fields]))]);
+}
+// Functions that Simulink's Fcn block knows; anything else, and the time t, is reported
+const SIMULINK_FCN=new Set(['abs','acos','asin','atan','atan2','ceil','cos','cosh','exp','floor','hypot','log','log10','power','rem','sgn','sin','sinh','sqrt','tan','tanh','u']);
+function slxSystem(m,inst){
+  const ws=parseWorkspace(m.settings.ws),notes=[],ext=[],sid=new Map(),bl=[];
+  const P=(k,v)=>`<P Name="${k}">${xmlEsc(v)}</P>`,neq=v=>String(v).replace(/!=/g,'~=');
+  const stepTxt=String(m.settings.step||'auto').trim(),step=stepTxt==='auto'||stepTxt===''?null:scalar(evalParam(stepTxt,ws));
+  m.blocks.forEach((b,i)=>{
+    const p=b.p,name=b.name.replace(/\s+/g,' '),note=t=>notes.push([name,t]),same=(...k)=>k.map(x=>[x,neq(p[x])]);
+    const Ts=()=>{let v=p.SampleTime,n=NaN;try{n=scalar(evalParam(v,ws));}catch(e){}
+      if(!(n>0)){if(step)v=String(step);else note('its sample time is the solver step in Simuwire; set a sample time in Simulink');}return['SampleTime',v];};
+    let bt=b.type,q=[],body='';
+    switch(b.type){
+      case 'Constant':q=same('Value');break;
+      case 'Step':q=[...same('Time','Before','After'),['SampleTime','0']];break;
+      case 'Sine':bt='Sin';q=[['TimeSource','Use simulation time'],...same('Amplitude','Bias','Frequency','Phase'),['SampleTime','0']];break;
+      case 'Pulse':bt='DiscretePulseGenerator';q=[['PulseType','Time based'],...same('Amplitude','Period','PulseWidth','PhaseDelay')];
+        try{const w=scalar(evalParam(p.PulseWidth,ws));if(w<=0||w>=100)note('Simulink does not accept a pulse width of 0 or 100 %; use a Constant');}catch(e){}break;
+      case 'RandomNumber':q=[...same('Mean','Variance','Seed'),Ts()];note('it draws a different random sequence in Simulink');break;
+      case 'Clock':case 'Derivative':case 'Abs':break;
+      case 'Scope':q=[['NumInputPorts',String(nInOf(b))]];break;
+      case 'Display':q=[['Format',p.Format==='long'?'long':'short']];break;
+      case 'Integrator':q=same('InitialCondition');break;
+      case 'TransferFcn':q=same('Numerator','Denominator');break;
+      case 'TransportDelay':q=same('DelayTime','InitialOutput');break;
+      case 'UnitDelay':q=[...same('InitialCondition'),Ts()];break;
+      case 'ZOH':bt='ZeroOrderHold';q=[Ts()];break;
+      case 'Sum':q=[...(String(p.Inputs).includes('|')?[]:[['IconShape','rectangular']]),['Inputs',p.Inputs]];break;
+      case 'Gain':q=same('Gain');break;
+      case 'Product':q=[['Inputs',p.Inputs]];break;
+      case 'Saturation':bt='Saturate';q=same('UpperLimit','LowerLimit');break;
+      case 'DeadZone':q=same('LowerValue','UpperValue');break;
+      case 'Relay':q=same('OnSwitchValue','OffSwitchValue','OnOutputValue','OffOutputValue');break;
+      case 'Switch':q=same('Criteria','Threshold');break;
+      case 'Fcn':{const ex=String(p.Expr).replace(/~=/g,'!=').replace(/\bsign(?=\s*\()/g,'sgn').replace(/\bpow(?=\s*\()/g,'power');q=[['Expr',ex]];const bad=new Set();
+        try{tokenize(ex).forEach((t,i,T)=>{if(t.k!=='id')return;if(T[i+1].v==='('){if(!SIMULINK_FCN.has(t.v)&&!(t.v in ws))bad.add(t.v);}else if(t.v==='t'&&!('t' in ws))bad.add('t');});}catch(e){}
+        if(bad.size)note(`Simulink’s Fcn block does not know ${[...bad].join(', ')}; use a MATLAB Function block for “${p.Expr}”`);break;}
+      case 'Ramp':case 'PID':break;
+      default:note('this unsupported block is left out');return;
+    }
+    const id=i+1;sid.set(b.id,id);
+    const lib=(src,type,ver,data)=>{bt='Reference';ext.push([src,b.name,id]);body=P('LibrarySourceBlock',type==='Ramp'?'simulink/Sources/Ramp':'simulink/Continuous/PID Controller')+(ver?P('LibraryVersion',ver):'')+P('SourceBlock',src)+P('SourceType',type)+data;};
+    if(b.type==='Ramp')lib('simulink/Sources/Ramp','Ramp','',`<InstanceData>${P('slope',neq(p.slope))}${P('start',neq(p.start))}${P('X0',neq(p.InitialOutput))}${P('VectorParams1D','on')}</InstanceData>`);
+    if(b.type==='PID'){
+      const ty=p.Controller||'PID',ideal=p.Form==='Ideal',lim=p.LimitIntegrator==='on'&&ty.includes('I');
+      // Simulink limits I·∫e dt, Simuwire ∫e dt itself
+      const L=v=>/^\s*[-+]?inf\s*$/i.test(v)?String(v).trim().toLowerCase():`(${neq(v)})*(${neq(p.I)})`;
+      const set={Controller:ty,Form:ideal?'Ideal':'Parallel',P:neq(p.P),I:neq(p.I),D:neq(p.D),N:neq(p.N),LimitIntegrator:lim?'on':'off',
+        UpperIntegratorSaturationLimit:lim?L(p.IntegratorUpperLimit):'inf',LowerIntegratorSaturationLimit:lim?L(p.IntegratorLowerLimit):'-inf'};
+      let t=ty==='PI'?inst.pi:inst.pid;
+      // choices Simulink derives from the settings; the skeleton has them for the parallel PI and PID only
+      if(ideal||!['PI','PID'].includes(ty))t=t.replace(/\s*<P Name="\w+Variant">[^<]*<\/P>/g,'');
+      for(const k in set)t=t.replace(new RegExp(`(<P Name="${k}">)[^<]*`),(_,a)=>a+xmlEsc(set[k]));
+      lib('slpidlib/PID Controller','PID 1dof','5.9',t);
+    }
+    const ni=nInOf(b),no=nOutOf(b),r=v=>Math.round(v);
+    bl.push(`<Block BlockType="${bt}" Name="${xmlEsc(b.name)}" SID="${id}">`+(ni||no>1?`<PortCounts${ni?` in="${ni}"`:''}${no?` out="${no}"`:''}/>`:'')+
+      P('Position',`[${r(b.x)}, ${r(b.y)}, ${r(b.x+b.w)}, ${r(b.y+b.h)}]`)+P('ZOrder',id)+(b.flip?P('BlockMirror','on'):'')+body+q.map(([k,v])=>P(k,v)).join('')+'</Block>');
+  });
+  // Lines: one per output, with a branch for each destination. Points are offsets from the previous corner,
+  // the first from the port, which Simulink draws 5 pixels outside the block.
+  const by=new Map();for(const l of m.lines){if(!sid.has(l.src.b)||!sid.has(l.dst.b))continue;const k=l.src.b+':'+l.src.port;by.set(k,[...(by.get(k)||[]),l]);}
+  let z=m.blocks.length;const ln=[];
+  for(const ls of by.values()){
+    const s=ls[0].src,sb=m.blocks.find(b=>b.id===s.b),a=portPos(sb,'out',s.port);
+    const rel=(from,pts)=>{let[x,y]=from;const o=[];for(const p of pts){const X=Math.round(p[0]),Y=Math.round(p[1]);if(X!==x||Y!==y)o.push(`${X-x}, ${Y-y}`);x=X;y=Y;}return o.length?P('Points',`[${o.join('; ')}]`):'';};
+    // corners between the ports, with the last one moved to the height where Simulink draws the input port:
+    // input ports are centred on the block, spaced by height/inputs rounded to a multiple of 5
+    const mid=l=>{const M=(linePoints(l)||[]).slice(1,-1).map(q=>[...q]),d=m.blocks.find(b=>b.id===l.dst.b),n=nInOf(d);
+      if(n>1&&!(d.type==='Sum'&&String(d.p.Inputs).includes('|'))){
+        const y=Math.round(d.y)+Math.round(d.h)/2+(l.dst.port-(n-1)/2)*Math.max(5,5*Math.ceil(d.h/n/5-.5));
+        if(M.length)M[M.length-1][1]=y;else if(Math.abs(y-a.y)>=1){const x=(a.x+portPos(d,'in',l.dst.port).x)/2;M.push([x,a.y],[x,y]);}}
+      return M;},dst=l=>P('Dst',`${sid.get(l.dst.b)}#in:${l.dst.port+1}`);
+    const from=[Math.round(a.x+a.dir*5),Math.round(a.y)];
+    const head=`<Line>${P('ZOrder',++z)}${P('Src',`${sid.get(s.b)}#out:${s.port+1}`)}`;
+    if(ls.length===1)ln.push(head+rel(from,mid(ls[0]))+dst(ls[0])+'</Line>');
+    else{const node=[Math.round(a.x+a.dir*10),Math.round(a.y)];
+      ln.push(head+rel(from,[node])+ls.map(l=>`<Branch>${P('ZOrder',++z)}${rel(node,mid(l))}${dst(l)}</Branch>`).join('')+'</Line>');}
+  }
+  const xml=`<?xml version="1.0" encoding="utf-8"?>\n<System>${P('Location','[100, 100, 1300, 800]')}${P('Open','on')}${P('ZoomFactor','100')}${P('SIDHighWatermark',m.blocks.length)}${bl.join('\n')}${ln.join('\n')}</System>`;
+  return{xml,ws,step,notes,ext};
+}
+// Simulink model names are MATLAB identifiers
+const slxName=n=>{const s=String(n||'model').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'_').replace(/^_+|_+$/g,'');return(/^[A-Za-z]/.test(s)?s:'model_'+s).slice(0,60).replace(/_+$/,'');};
+async function buildSlx(m){
+  const zip=await JSZip.loadAsync(SLX_TEMPLATE,{base64:true}),get=p=>zip.file(p).async('string');
+  const inst={pid:await get('pid.xml'),pi:await get('pi.xml')};zip.remove('pid.xml');zip.remove('pi.xml');
+  const S=slxSystem(m,inst),stop=scalar(evalParam(m.settings.stop,S.ws)),num=v=>String(+v.toPrecision(12));
+  // a set step size gives a fixed-step solver; automatic gives Simulink's variable-step one with steps small enough for smooth plots
+  const euler=m.settings.solver==='ode1',fixed=S.step||euler;
+  const put=async(p,map)=>{let t=await get(p);for(const k in map)t=t.split('@'+k+'@').join(map[k]);zip.file(p,t);};
+  const solver=fixed?(euler?'ode1':'ode4'):'VariableStepAuto';
+  await put('simulink/configSet0.xml',{STOP:num(stop),STEP:S.step?num(S.step):fixed?num(stop/1000):'auto',MAX:fixed?'auto':num(stop/500),SOLVER:solver});
+  await put('simulink/graphicalInterface.xml',{SOLVER:solver,EXT:`<P Name="NumExternalFileReferences">${S.ext.length}</P>`+S.ext.map(([r,n,id])=>`<ExternalFileReference><P Name="Reference">${xmlEsc(r)}</P><P Name="Path">$bdroot/${xmlEsc(n.replace(/\//g,'//'))}</P><P Name="SID">${id}</P><P Name="Type">LIBRARY_BLOCK</P></ExternalFileReference>`).join('')});
+  await put('simulink/blockdiagram.xml',{UUID:uuid4()});await put('metadata/mwcorePropertiesExtension.xml',{UUID2:uuid4()});
+  await put('metadata/coreProperties.xml',{NOW:new Date().toISOString().slice(0,19)+'Z'});
+  zip.file('simulink/systems/system_root.xml',S.xml);zip.file('simulink/modelWorkspace.mxarray',writeMx(S.ws));
+  // [Content_Types].xml first, as in Simulink's own files, and no folder entries
+  const out=new JSZip(),names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);
+  for(const n of names)out.file(n,await zip.file(n).async('uint8array'),{createFolders:false});
+  return{blob:await out.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/octet-stream'}),notes:S.notes};
+}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
+async function exportSlx(){
+  try{
+    if(!model.blocks.length)throw new Error('The model is empty. Add some blocks first.');
+    const r=await buildSlx(model),name=slxName(model.settings.name)+'.slx';
+    downloadBlob(r.blob,name);
+    setStatus(`Exported “${name}” for Simulink R2022b or later.`,r.notes.length?'warn':'ok');
+    if(r.notes.length)dialog('Check these blocks in Simulink',`<ul>${r.notes.map(n=>`<li><b>${esc(n[0])}</b>: ${esc(n[1])}.</li>`).join('')}</ul>`,{cancel:false});
+  }catch(e){setStatus('Export failed: '+e.message,'err');}
+}
+
+/* =====================================================================
    11) Startup
    ===================================================================== */
 $('#btnRun').onclick=run;
@@ -1701,7 +1837,7 @@ async function saveFile(){
     else{setStatus('Saving to a file isn’t available in this view. Your model is still kept automatically in this browser.','warn');if(c!=='bad_request')$('#btnSave').hidden=true;}
   }
 }
-$('#btnSave').onclick=saveFile;
+$('#btnSave').onclick=()=>{if(inClaude)saveFile();else if(document.querySelector('.menu'))closeMenu();else openSaveMenu();};
 $('#fileIn').onchange=e=>{openFile(e.target.files[0]);e.target.value='';};
 function loadExample(){pushUndo();model=exampleModel();results=null;sel.clear();selLine=null;errIds.clear();for(const w of scopeWins.values())w.el.remove();scopeWins.clear();syncStop();save();render();fitView();setStatus('Example loaded: two PI control loops, one with dead time and one without. Press Run.','ok');}
 // Example models (same files as the examples/ folder of the repository)
@@ -1711,17 +1847,24 @@ function loadModelObject(m,label){
   results=null;sel.clear();selLine=null;errIds.clear();for(const w of scopeWins.values())w.el.remove();scopeWins.clear();
   syncStop();save();render();fitView();setStatus(`Loaded example “${label}”. Press Run, or change its parameters under Settings.`,'ok');
 }
-function menuOutside(e){if(!e.target.closest('.menu')&&!e.target.closest('#btnExample'))closeMenu();}
-function closeMenu(){const m=document.querySelector('.menu');if(m)m.remove();document.removeEventListener('pointerdown',menuOutside);$('#btnExample').setAttribute('aria-expanded','false');}
+function menuOutside(e){if(!e.target.closest('.menu')&&!e.target.closest('#btnExample,#btnSave'))closeMenu();}
+function closeMenu(){const m=document.querySelector('.menu');if(m)m.remove();document.removeEventListener('pointerdown',menuOutside);for(const b of ['#btnExample','#btnSave'])$(b).setAttribute('aria-expanded','false');}
+function openSaveMenu(){
+  openMenu('#btnSave','Save model',`<button class="menu-item" role="menuitem" data-ex="0"><b>Simuwire model (.json)</b><span>To open again in Simuwire. Ctrl+S</span></button>
+    <button class="menu-item" role="menuitem" data-ex="1"><b>Simulink model (.slx)</b><span>To open in Simulink or MATLAB Online, R2022b or later.</span></button>`,i=>i?exportSlx():saveFile());
+}
 function openExamplesMenu(){
-  closeMenu();const btn=$('#btnExample'),r=btn.getBoundingClientRect(),ar=$('#app').getBoundingClientRect();
-  const m=document.createElement('div');m.className='menu';m.setAttribute('role','menu');m.setAttribute('aria-label','Example models');
   let html='',g=null;
   EXAMPLES.forEach((ex,i)=>{if(ex.g!==g){g=ex.g;html+=`<div class="menu-group">${esc(g)}</div>`;}
     html+=`<button class="menu-item" role="menuitem" data-ex="${i}"><b>${esc(ex.t)}</b><span>${esc(ex.d)}</span></button>`;});
+  openMenu('#btnExample','Example models',html,i=>loadModelObject(EXAMPLES[i].m,EXAMPLES[i].t));
+}
+function openMenu(btnSel,label,html,pick){
+  closeMenu();const btn=$(btnSel),r=btn.getBoundingClientRect(),ar=$('#app').getBoundingClientRect();
+  const m=document.createElement('div');m.className='menu';m.setAttribute('role','menu');m.setAttribute('aria-label',label);
   m.innerHTML=html;$('#app').appendChild(m);
   m.style.left=Math.max(4,Math.min(r.left-ar.left,ar.width-m.offsetWidth-4))+'px';m.style.top=(r.bottom-ar.top+4)+'px';
-  m.addEventListener('click',e=>{const it=e.target.closest('[data-ex]');if(!it)return;const ex=EXAMPLES[+it.dataset.ex];closeMenu();loadModelObject(ex.m,ex.t);});
+  m.addEventListener('click',e=>{const it=e.target.closest('[data-ex]');if(!it)return;closeMenu();pick(+it.dataset.ex);});
   m.addEventListener('keydown',e=>{const items=[...m.querySelectorAll('.menu-item')];const k=items.indexOf(document.activeElement);
     if(e.key==='ArrowDown'){e.preventDefault();items[(k+1)%items.length].focus();}
     else if(e.key==='ArrowUp'){e.preventDefault();items[(k-1+items.length)%items.length].focus();}});

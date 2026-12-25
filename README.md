@@ -20,7 +20,7 @@ Click **Examples** to load one of the built-in models. The same models are also 
 - MATLAB-style parameters: numbers, vectors like `[T 1]`, expressions like `2*K`, and model variables defined once in Settings
 - Scope windows with multiple inputs, hover readout, zoom (mouse wheel), pan (drag) and double-click to fit, and a black-and-white style that prints well
 - Opens Simulink `.slx` files (both the current and the older layout) and classic `.mdl` files: blocks, positions, connections, model workspace variables and stop time are read automatically
-- Saves models as `.json` files; the current model is also kept in the browser between sessions
+- Saves models as `.json` files, or as Simulink `.slx` files (R2022b or later); the current model is also kept in the browser between sessions
 - Detects algebraic loops and unconnected inputs, and highlights the block that caused an error
 - Light and dark mode, works on tablets and phones
 
@@ -47,13 +47,19 @@ A PI controller (Kp = 1, Ki = 1) on the plant 1/(s+1) with a 1 s transport delay
 
 ## Tests
 
-`tests/block_tests.js` checks every block against an analytic answer: 78 tests covering all 25 blocks, all PID variants including the integrator limit, both solvers, the automatic step size, Simulink import and the error checks (algebraic loops, undefined variables, improper transfer functions). To run it, open Simuwire, open the browser console (F12), paste the file and press Enter.
+`tests/block_tests.js` checks every block against an analytic answer: 83 tests covering all 25 blocks, all PID variants including the integrator limit, both solvers, the automatic step size, Simulink import and the error checks (algebraic loops, undefined variables, improper transfer functions). To run it, open Simuwire, open the browser console (F12), paste the file and press Enter.
 
 ## Importing Simulink models
 
 Use **Open** and pick an `.slx` or `.mdl` file. Both the current `.slx` layout and the older one (a single `blockdiagram.xml`), as well as classic text `.mdl` files, are supported. Supported blocks are converted automatically; unsupported ones (for example subsystems or Stateflow charts) appear with a dashed outline so you can see what needs to be rebuilt. Settings that have no equivalent in Simuwire are listed when the file opens. Variables stored in the model workspace are loaded into Settings; variables that lived only in the MATLAB base workspace are set to 1 and listed so you can enter their values.
 
-Simulink files are only read, never modified. Variables in `.mdl` files and older `.slx` files are usually stored in the MATLAB base workspace rather than in the model, so they are listed with a value of 1 for you to fill in.
+## Saving for Simulink
+
+**Save → Simulink model (.slx)** writes a new file for Simulink or MATLAB Online, R2022b or later. With an automatic step size Simulink's variable-step solver is used; with a set step size, the matching fixed-step solver. Variables go to the model workspace with their values, so keep the `.json` file as well if your variables contain formulas or comments. Settings to check in Simulink are listed after saving.
+
+## Notes on imported files
+
+Simulink files you open are only read, never modified. Variables in `.mdl` files and older `.slx` files are usually stored in the MATLAB base workspace rather than in the model, so they are listed with a value of 1 for you to fill in.
 
 ## Keyboard shortcuts
 
@@ -97,14 +103,14 @@ Everything runs in the browser. The `.slx` reader unzips the file and parses its
 
 Simuwire is free to use under the MIT License. If you use it in a course, a thesis or a paper, a citation is appreciated:
 
-> Gülgönül, Ş. (2026). *Simuwire: a browser-based block diagram simulator* (Version 1.9) [Computer software]. https://github.com/senolgulgonul/simuwire
+> Gülgönül, Ş. (2026). *Simuwire: a browser-based block diagram simulator* (Version 1.10) [Computer software]. https://github.com/senolgulgonul/simuwire
 
 ```bibtex
 @software{gulgonul_simuwire_2026,
   author  = {G{\"u}lg{\"o}n{\"u}l, {\c{S}}enol},
   title   = {Simuwire: a browser-based block diagram simulator},
   year    = {2026},
-  version = {1.9},
+  version = {1.10},
   url     = {https://github.com/senolgulgonul/simuwire}
 }
 ```

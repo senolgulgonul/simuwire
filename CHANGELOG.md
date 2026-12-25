@@ -2,6 +2,13 @@
 
 Versions follow MAJOR.MINOR.PATCH: a new feature raises MINOR (1.1 → 1.2), a bug fix raises PATCH (1.1 → 1.1.1).
 
+## v1.10 (2026-12-25)
+
+- Models can be saved as Simulink files: Save → **Simulink model (.slx)**, for R2022b or later. Blocks, positions, lines, variables, stop time and solver settings are written. Anything that Simulink handles differently is listed after saving, for example Fcn expressions with functions that Simulink's Fcn block does not have. Variables are written with their values, without formulas and comments.
+- Opening Simulink files: the PID's integrator limits are now read. Simulink limits I·∫e dt and Simuwire ∫e dt, so the limits are divided by I.
+- Opening Simulink files: a Zero-Order Hold without a stored sample time now gets Simulink's default, 1 s. The Fcn functions `sgn`, `power` and `hypot` are supported.
+- 5 new tests (83 in total).
+
 ## v1.9 (2026-12-25)
 
 - New block: **Random Number** (Sources), normally distributed noise with mean, variance, seed and sample time. The same seed always gives the same sequence. It is also read from Simulink files; the numbers themselves differ from Simulink's.
