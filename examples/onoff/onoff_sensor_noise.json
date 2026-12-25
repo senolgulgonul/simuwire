@@ -1,0 +1,228 @@
+{
+  "format": "simuwire",
+  "version": 1,
+  "model": {
+    "blocks": [
+      {
+        "id": "b1",
+        "type": "Constant",
+        "name": "Setpoint",
+        "x": 30,
+        "y": 155,
+        "w": 50,
+        "h": 30,
+        "p": {
+          "Value": "SP"
+        },
+        "flip": false
+      },
+      {
+        "id": "b2",
+        "type": "Sum",
+        "name": "Error",
+        "x": 130,
+        "y": 157,
+        "w": 26,
+        "h": 26,
+        "p": {
+          "Inputs": "|+-"
+        },
+        "flip": false
+      },
+      {
+        "id": "b3",
+        "type": "Relay",
+        "name": "Controller",
+        "x": 210,
+        "y": 150,
+        "w": 40,
+        "h": 40,
+        "p": {
+          "OnSwitchValue": "h",
+          "OffSwitchValue": "-h",
+          "OnOutputValue": "5",
+          "OffOutputValue": "0"
+        },
+        "flip": false
+      },
+      {
+        "id": "b4",
+        "type": "TransferFcn",
+        "name": "RC circuit",
+        "x": 320,
+        "y": 150,
+        "w": 70,
+        "h": 40,
+        "p": {
+          "Numerator": "[1]",
+          "Denominator": "[R*C 1]"
+        },
+        "flip": false
+      },
+      {
+        "id": "b5",
+        "type": "Sum",
+        "name": "Measured Vo",
+        "x": 450,
+        "y": 157,
+        "w": 26,
+        "h": 26,
+        "p": {
+          "Inputs": "++|"
+        },
+        "flip": false
+      },
+      {
+        "id": "b6",
+        "type": "RandomNumber",
+        "name": "Sensor noise",
+        "x": 260,
+        "y": 40,
+        "w": 40,
+        "h": 40,
+        "p": {
+          "Mean": "0",
+          "Variance": "1",
+          "Seed": "0",
+          "SampleTime": "0.1"
+        },
+        "flip": false
+      },
+      {
+        "id": "b7",
+        "type": "Saturation",
+        "name": "Accuracy",
+        "x": 350,
+        "y": 40,
+        "w": 40,
+        "h": 40,
+        "p": {
+          "UpperLimit": "acc",
+          "LowerLimit": "-acc"
+        },
+        "flip": false
+      },
+      {
+        "id": "b8",
+        "type": "Scope",
+        "name": "Scope",
+        "x": 570,
+        "y": 150,
+        "w": 40,
+        "h": 50,
+        "p": {
+          "NumInputPorts": "2"
+        },
+        "flip": false
+      }
+    ],
+    "lines": [
+      {
+        "id": "l1",
+        "src": {
+          "b": "b1",
+          "port": 0
+        },
+        "dst": {
+          "b": "b2",
+          "port": 0
+        }
+      },
+      {
+        "id": "l2",
+        "src": {
+          "b": "b2",
+          "port": 0
+        },
+        "dst": {
+          "b": "b3",
+          "port": 0
+        }
+      },
+      {
+        "id": "l3",
+        "src": {
+          "b": "b3",
+          "port": 0
+        },
+        "dst": {
+          "b": "b4",
+          "port": 0
+        }
+      },
+      {
+        "id": "l4",
+        "src": {
+          "b": "b6",
+          "port": 0
+        },
+        "dst": {
+          "b": "b7",
+          "port": 0
+        }
+      },
+      {
+        "id": "l5",
+        "src": {
+          "b": "b7",
+          "port": 0
+        },
+        "dst": {
+          "b": "b5",
+          "port": 0
+        }
+      },
+      {
+        "id": "l6",
+        "src": {
+          "b": "b4",
+          "port": 0
+        },
+        "dst": {
+          "b": "b5",
+          "port": 1
+        }
+      },
+      {
+        "id": "l7",
+        "src": {
+          "b": "b5",
+          "port": 0
+        },
+        "dst": {
+          "b": "b8",
+          "port": 0
+        }
+      },
+      {
+        "id": "l8",
+        "src": {
+          "b": "b5",
+          "port": 0
+        },
+        "dst": {
+          "b": "b2",
+          "port": 1
+        }
+      },
+      {
+        "id": "l9",
+        "src": {
+          "b": "b3",
+          "port": 0
+        },
+        "dst": {
+          "b": "b8",
+          "port": 1
+        }
+      }
+    ],
+    "settings": {
+      "stop": "5",
+      "solver": "ode4",
+      "step": "0.01",
+      "name": "onoff_sensor_noise",
+      "ws": "R = 1000;     % resistor, ohm\nC = 1000e-6;  % capacitor, F\nSP = 3;       % setpoint, V\nh = 0.1;      % hysteresis: on below SP-h, off above SP+h, try 1\nacc = 0.5;    % sensor accuracy, +- V, try 0"
+    }
+  }
+}

@@ -54,8 +54,11 @@ What to look for: change Ts in Model variables. The continuous loop overshoots b
 | File | What it shows |
 |---|---|
 | `onoff/onoff_temperature_control.json` | A thermostat (Relay) heats an oven K·e^(−Ls)/(Ts+1) from 20 °C to a 50 °C setpoint with a ±1 °C hysteresis band. |
+| `onoff/onoff_sensor_noise.json` | A Relay keeps an RC circuit (R = 1 kΩ, C = 1000 µF, 5 V supply) at 3 V while the sensor reads up to ±0.5 V wrong. |
 
 What to look for: the heater only switches on and off, so the temperature never settles; it cycles around the setpoint. The relay switches at 49 °C and 51 °C, but because of the 2 s dead time the temperature keeps moving after each switch and actually swings between about 47.3 °C and 52.7 °C. Set `L = 0` in Model variables and the swing shrinks to about the ±1 °C band; make `h` smaller and the heater switches more often.
+
+What to look for in the sensor noise example: the sensor error adds to the hysteresis. With `h = 0.1` (on below 2.9 V, off above 3.1 V) and an exact sensor (`acc = 0`) the real voltage stays between about 2.9 V and 3.1 V; with `acc = 0.5` it swings between about 2.4 V and 3.6 V. With `h = 1` the swing is larger still, but the relay switches far less often. Change the Seed of the Random Number block to see another noise sequence.
 
 ## PID control of a FOPDT process
 

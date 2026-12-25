@@ -136,6 +136,13 @@ for(const [cr,lab,f] of [['u2 >= Threshold','u2 ≥ threshold',t=>t>=2?1:-1],['u
 {const m=mk(2);const g=add(m,'Gain');const s=add(m,'Scope');wire(m,g,s);const r=simulate(m);out.push(['Unconnected input warning',r.warns.length===1?'PASS':'FAIL',r.warns.map(w=>w.msg).join('; ')]);}
 {const m=mk(2);const c=add(m,'Constant',{Value:'Kx'});const s=add(m,'Scope');wire(m,c,s);try{simulate(m);out.push(['Undefined variable error','FAIL','no error']);}catch(e){out.push(['Undefined variable error',/undefined variable/.test(e.message)?'PASS':'FAIL',e.message]);}}
 {const m=mk(2);const c=add(m,'Step',{Time:'0'});const f=add(m,'TransferFcn',{Numerator:'[1 0 0]',Denominator:'[1 1]'});const s=add(m,'Scope');wire(m,c,f);wire(m,f,s);try{simulate(m);out.push(['Improper TF rejected','FAIL','no error']);}catch(e){out.push(['Improper TF rejected','PASS',e.message.slice(0,70)]);}}
+// 19b Random Number: statistics of 20000 samples (standard error 0.014 for the mean, 0.04 for the variance of 4), hold, seed
+{const rnd=(p,stop,step)=>{const m=mk(stop,'',step);const c=add(m,'RandomNumber',p),s=add(m,'Scope');wire(m,c,s);return simulate(m).scopes[s.id].ys[0];};
+ try{const y=rnd({Mean:'3',Variance:'4',SampleTime:'0.01'},200,'0.01'),n=y.length,mu=y.reduce((a,b)=>a+b)/n,v=y.reduce((a,b)=>a+(b-mu)**2,0)/n,in1=y.filter(x=>Math.abs(x-mu)<2).length/n;
+  out.push(['Random Number: mean, variance, normal shape',Math.abs(mu-3)<0.06&&Math.abs(v-4)<0.2&&Math.abs(in1-0.683)<0.015?'PASS':'FAIL',`mean ${mu.toFixed(3)}, variance ${v.toFixed(3)}, ${(in1*100).toFixed(1)} % within one σ`]);
+  const h=rnd({SampleTime:'0.1'},1,'0.01');out.push(['Random Number: held between samples',new Set(h).size===11&&h.slice(0,10).every(x=>x===h[0])?'PASS':'FAIL',`${new Set(h).size} values in 1 s at Ts = 0.1`]);
+  const a=rnd({Seed:'1'},5).join(),b=rnd({Seed:'1'},5).join(),c=rnd({Seed:'2'},5).join();out.push(['Random Number: repeatable by seed',a===b&&a!==c?'PASS':'FAIL','same seed same sequence, other seed other sequence']);}
+ catch(e){out.push(['Random Number','FAIL','error: '+e.message]);}}
 // 20 Automatic step size, sample times and pulses
 function maxErr(name,m,sc,f,tol){try{const d=simulate(m).scopes[sc.id];let e=0;d.t.forEach((t,i)=>{e=Math.max(e,Math.abs(d.ys[0][i]-f(t)));});
   out.push([name,e<=tol?'PASS':'FAIL',`max error ${e.toExponential(2)}, ${d.t.length-1} steps`]);}catch(e){out.push([name,'FAIL','error: '+e.message]);}}
@@ -164,6 +171,7 @@ pid('PID: I only, ideal form',{Controller:'I',Form:'Ideal',P:'2',I:'0.5'},t=>t);
  t('Import: limited Integrator',imp('Integrator',{LimitOutput:'on',UpperSaturationLimit:'5',LowerSaturationLimit:'0'}),r=>/0 to 5/.test(r.notes[0]));
  t('Import: Integrator with reset',imp('Integrator',{ExternalReset:'rising',Ports:'[2, 1]'}),r=>r.unknown.length===1);
  t('Import: Integrator with reset (PortCounts)',imp('Integrator',{ExternalReset:'rising'},'<PortCounts in="2" out="1"/>'),r=>r.unknown.length===1&&r.model.blocks[0].ports[0]===2);
+ t('Import: Random Number',imp('RandomNumber',{Variance:'0.2',SampleTime:'0.05'}),r=>r.model.blocks[0].type==='RandomNumber'&&r.model.blocks[0].p.Variance==='0.2');
  t('Import: plain PID',imp('Reference',{...pidRef,Ports:'[1, 1]'}),r=>r.model.blocks[0].type==='PID'&&!r.notes.length);
  t('Import: discrete PID',imp('Reference',{...pidRef,TimeDomain:'Discrete-time',SampleTime:'0.1'}),r=>/discrete-time/.test(r.notes[0]));
  t('Import: 2DOF PID',imp('Reference',{SourceBlock:'slpidlib/PID Controller (2DOF)',SourceType:'PID 2dof'}),r=>r.unknown.length===1&&r.model.blocks[0].ports[0]===2);}
